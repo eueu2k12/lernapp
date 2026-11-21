@@ -22,11 +22,11 @@ h1{font-size:clamp(26px,6vmin,64px);margin:0;text-align:center}
 .num{min-height:0;min-width:0;padding:0;font-size:clamp(40px,17vmin,170px);line-height:1;font-weight:800;border-radius:24px;box-shadow:0 6px 0 rgba(0,0,0,.22)}
 .num:active{transform:translateY(4px)}
 .shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
-.tiles{width:100%;max-width:1200px;flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:16px}
-@media (orientation:portrait){.tiles{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}}
-.tile{min-height:0;min-width:0;overflow:hidden;padding:6px;text-align:center;line-height:1.1;border-radius:32px;font-size:clamp(18px,min(3vw,5vmin),52px);overflow-wrap:anywhere;hyphens:auto;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 0 rgba(0,0,0,.22)}
-@media (orientation:portrait){.tile{font-size:clamp(24px,6vw,52px)}}
-.tile span{font-size:clamp(48px,16vmin,150px);line-height:1}
+.tiles{width:100%;max-width:1200px;flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px}
+@media (orientation:portrait){.tiles{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr))}}
+.tile{min-height:0;min-width:0;overflow:hidden;padding:6px;text-align:center;line-height:1.1;border-radius:32px;font-size:clamp(18px,min(4vw,6vmin),56px);overflow-wrap:anywhere;hyphens:auto;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 0 rgba(0,0,0,.22)}
+@media (orientation:portrait){.tile{font-size:clamp(22px,min(6vw,5vh),52px)}}
+.tile span{font-size:clamp(40px,14vmin,150px);line-height:1}
 .tile.soon{background:#cfc6aa;box-shadow:none;opacity:.6}
 .top{width:100%;max-width:1200px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .back{background:#8d99ae;border-radius:999px;font-size:26px;font-weight:700;padding:.35em .9em}
@@ -50,6 +50,19 @@ h1{font-size:clamp(26px,6vmin,64px);margin:0;text-align:center}
 .vbtn small{font-weight:400;opacity:.7}
 .vbtn.sel{background:#2a9d8f;color:#fff}
 .wgrid{width:100%;max-width:1200px;flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px}
+input.winput{font:inherit;font-size:28px;font-weight:800;padding:.4em .6em;border-radius:14px;border:3px solid #fb8500;width:100%;text-transform:uppercase;-webkit-user-select:text;user-select:text;-webkit-appearance:none;background:#fff;color:#3a2a00}
+.wok{font-size:18px;opacity:.7;margin:4px 0 12px}
+.target,.slots{display:flex;gap:.1em;justify-content:center;font-weight:800;max-width:100%;font-size:min(11vmin,calc(95vw / var(--n)))}
+.target{color:#c9b98a;line-height:1.05;letter-spacing:.04em}
+.slots span{width:.9em;height:1.15em;border-radius:.2em;background:#fff;box-shadow:0 .05em 0 rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:#3a2a00}
+.slots span.ok{background:#b7e4c7;color:#1b4332}.slots span.no{background:#ffccd5;color:#9d0208}
+.slots.win span{animation:pulse .5s 3}
+.stage{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin}
+.kb{--g:clamp(3px,.9vmin,9px);width:100%;max-width:1200px;flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--g)}
+.kr{flex:0 1 clamp(60px,20vmin,140px);min-height:0;display:flex;gap:var(--g);justify-content:center}
+.key{flex:0 0 calc((100% - 10*var(--g))/11);min-width:0;min-height:0;padding:0;border-radius:14px;background:#fff;color:#3a2a00;font-size:clamp(16px,6vmin,56px);font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.key:active{transform:translateY(3px);background:#ffe08a}
+.key.wide{flex:1}.key.del{background:#e76f51;color:#fff}.key.ret{background:#2a9d8f;color:#fff}
 .party{font-size:clamp(80px,22vmin,200px);animation:pulse 1s infinite}
 </style></head><body><div id="app"><main id="v"></main>
 <footer>Copyright by Patrick Uhle<br>Version 0.2611</footer></div>
@@ -73,13 +86,19 @@ function start(){
     sec.classList.add('f');setTimeout(()=>sec.classList.remove('f'),120);
     if(n>=5){n=0;settings()}});
 }
+const KB=[['Q','W','E','R','T','Z','U','I','O','P','Ü'],['A','S','D','F','G','H','J','K','L','Ö','Ä'],['Y','X','C','V','B','N','M','ß']];
+function getWord(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return w||'MAMA'}
+function cleanWord(v){return [...v].map(c=>c==='ß'?c:c.toUpperCase()).filter(c=>/[A-ZÄÖÜß]/.test(c)).join('').slice(0,12)}
+function wordHtml(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return `<div class="sh">Wort eingeben</div><input id="wi" class="winput" type="text" maxlength="12" value="${w||''}" placeholder="MAMA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="wok" id="wok">Wort für „Name schreiben“: ${w||'MAMA'}</div>`}
 function settings(){
   const ok='speechSynthesis' in window;
   const lists=[['de','voice','Stimme Deutsch','Hallo! So klingt meine Stimme. Zeige mir die 5.',voice],['en','voiceEn','Stimme Englisch','Hello! This is my voice. Dog, cat, ball.',voiceEn]];
   const L=lists.map(x=>ok?vs(x[0]):[]);
   $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button></div><h1>Einstellungen</h1><div class="vlist">`+
-   lists.map((x,k)=>`<div class="sh">${x[2]}</div>`+(L[k].length?L[k].map(v=>`<button class="vbtn${x[4]&&v.voiceURI===x[4].voiceURI?' sel':''}" data-k="${k}" data-u="${v.voiceURI}">${v.name} <small>(${v.lang})</small></button>`).join(''):'<p>Keine Stimme gefunden. Lade sie unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen.</p>')).join('')+'</div>';
+   lists.map((x,k)=>`<div class="sh">${x[2]}</div>`+(L[k].length?L[k].map(v=>`<button class="vbtn${x[4]&&v.voiceURI===x[4].voiceURI?' sel':''}" data-k="${k}" data-u="${v.voiceURI}">${v.name} <small>(${v.lang})</small></button>`).join(''):'<p>Keine Stimme gefunden. Lade sie unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen.</p>')).join('')+wordHtml()+'</div>';
   document.getElementById('bk').onclick=()=>{say('');start()};
+  const wi=document.getElementById('wi'),wk=document.getElementById('wok');
+  wi.oninput=()=>{const c=cleanWord(wi.value);try{localStorage.setItem('word',c)}catch(e){}wk.textContent='Gespeichert: '+(c||'(leer – es wird MAMA verwendet)')};
   $.querySelectorAll('.vbtn').forEach(b=>b.onclick=()=>{
     const k=+b.dataset.k,x=lists[k],v=L[k].find(v=>v.voiceURI===b.dataset.u);
     if(k===0)voice=v;else voiceEn=v;
@@ -113,10 +132,12 @@ function home(){
   $.innerHTML=`<h1>Was möchtest du machen?</h1><div class="tiles">
   <button class="tile" id="t1" style="background:#e63946"><span>🔢</span>Zahlen üben</button>
   <button class="tile" id="t2" style="background:#219ebc"><span>🚸</span>Verkehrszeichen</button>
-  <button class="tile" id="t3" style="background:#2a9d8f"><span>🇬🇧</span>Englisch</button></div>`;
+  <button class="tile" id="t3" style="background:#2a9d8f"><span>🇬🇧</span>Englisch</button>
+  <button class="tile" id="t4" style="background:#8e5bd1"><span>✏️</span>Name schreiben</button></div>`;
   document.getElementById('t1').onclick=()=>numberGame({rounds:10,gate:false});
   document.getElementById('t2').onclick=()=>signs();
   document.getElementById('t3').onclick=()=>words();
+  document.getElementById('t4').onclick=()=>nameGame();
 }
 const SIGNS=[{f:'fussgaenger',s:'Zebrastreifen! Hier dürfen Kinder die Straße überqueren. Erst links schauen, dann rechts schauen.'},{f:'fahrrad',s:'Fahrräder verboten! Hier dürfen keine Fahrräder fahren.'},{f:'bus',s:'Bus-Schild! Hier ist der Weg für Busse.'},{f:'sackgasse',s:'Sackgasse! Hier geht die Straße nicht weiter.'},{f:'halteverbot',s:'Haltverbot! Hier darf kein Auto anhalten.'},{f:'fussweg',s:'Fußweg! Hier gehen Menschen zu Fuß, zum Beispiel Mama mit Kind.'},{f:'ampel',s:'Ampel! Bei Rot bleiben wir stehen. Bei Grün dürfen wir gehen.'},{f:'autobahn',s:'Autobahn! Hier fahren Autos ganz schnell.'},{f:'vorfahrtgew',s:'Vorfahrt gewähren! Hier müssen die Autos warten und andere vorbeilassen.'},{f:'einfahrt',s:'Einfahrt verboten! Hier dürfen keine Autos hinein fahren.'},{f:'wild',s:'Achtung Wildtiere! Hier können Rehe über die Straße springen.'},{f:'schleuder',s:'Achtung rutschig! Die Straße kann glatt sein.'},{f:'gegenverkehr',s:'Gegenverkehr! Hier kommen uns Autos entgegen. Wir müssen aufpassen.'},{f:'baustelle',s:'Baustelle! Hier wird gearbeitet. Wir müssen vorsichtig sein.'},{f:'ueberholen',s:'Überholverbot! Hier darf kein Auto ein anderes überholen.'},{f:'kreuzung',s:'Achtung Kreuzung! Hier kommen Autos von der Seite. Gut aufpassen.'},{f:'parken',s:'Parkplatz! Hier dürfen Autos parken.'},{f:'tempo60',s:'Tempo sechzig! Hier darf man nicht schneller als sechzig fahren.'},{f:'stop',s:'Stopp! Hier müssen alle Autos anhalten.'},{f:'vorfahrtstr',s:'Vorfahrtstraße! Auf dieser Straße darf man zuerst fahren.'}];
 function signs(){
@@ -126,6 +147,26 @@ function signs(){
   $.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{
     $.querySelectorAll('.cell').forEach(x=>x.classList.remove('on'));c.classList.add('on');
     say(SIGNS[+c.dataset.i].s);
+  });
+}
+function nameGame(){
+  const word=getWord(),L=[...word],nice=word.charAt(0)+word.slice(1).toLowerCase();let typed=[],stars=0,lock=false;
+  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button><div class="stars" id="st"></div></div>
+  <div class="stage"><div class="target" style="--n:${L.length}">${L.map(c=>`<span>${c}</span>`).join('')}</div>
+  <div class="slots" id="sl" style="--n:${L.length}">${L.map(()=>'<span></span>').join('')}</div></div>
+  <div class="kb">${KB.map((r,i)=>`<div class="kr">${r.map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}${i===2?'<button class="key wide del" data-k="DEL">⌫</button><button class="key wide ret" data-k="RET">↵</button>':''}</div>`).join('')}</div>`;
+  const sl=document.getElementById('sl'),sp=[...sl.children];
+  document.getElementById('bk').onclick=()=>{say('');home()};
+  const draw=()=>sp.forEach((e,i)=>{const c=typed[i];e.textContent=c||'';e.className=c?(c===L[i]?'ok':'no'):''});
+  const shake=()=>{sl.classList.add('shake');setTimeout(()=>sl.classList.remove('shake'),400)};
+  $.querySelectorAll('.key').forEach(b=>b.onclick=()=>{
+    if(lock)return;const k=b.dataset.k;
+    if(k==='DEL'){typed.pop();draw();return}
+    if(k==='RET'){
+      if(typed.join('')===word){lock=true;stars++;document.getElementById('st').textContent='⭐'.repeat(Math.min(stars,10));sl.classList.add('win');say('Super! Du hast '+nice+' geschrieben!');setTimeout(()=>{sl.classList.remove('win');typed=[];draw();lock=false},2800)}
+      else{shake();say(typed.length<L.length?'Da fehlt noch etwas.':'Versuch es nochmal.')}
+      return}
+    if(typed.length<L.length){typed.push(k);draw();say(k)}else shake();
   });
 }
 const E=c=>`<svg viewBox="0 0 100 100"><text x="50" y="54" font-size="78" text-anchor="middle" dominant-baseline="central">${c}</text></svg>`;
