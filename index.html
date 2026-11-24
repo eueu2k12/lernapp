@@ -52,7 +52,8 @@ h1{font-size:clamp(26px,6vmin,64px);margin:0;text-align:center}
 .wgrid{width:100%;max-width:1200px;flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px}
 input.winput{font:inherit;font-size:28px;font-weight:800;padding:.4em .6em;border-radius:14px;border:3px solid #fb8500;width:100%;text-transform:uppercase;-webkit-user-select:text;user-select:text;-webkit-appearance:none;background:#fff;color:#3a2a00}
 .wok{font-size:18px;opacity:.7;margin:4px 0 12px}
-.target,.slots{display:flex;gap:.1em;justify-content:center;font-weight:800;max-width:100%;font-size:min(11vmin,calc(95vw / var(--n)))}
+.target,.slots{display:flex;flex-wrap:wrap;column-gap:.55em;row-gap:.05em;justify-content:center;font-weight:800;max-width:100%;font-size:min(11vmin,calc(95vw / var(--n)))}
+.wd{display:flex;gap:.1em}
 .target{color:#c9b98a;line-height:1.05;letter-spacing:.04em}
 .slots span{width:.9em;height:1.15em;border-radius:.2em;background:#fff;box-shadow:0 .05em 0 rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:#3a2a00}
 .slots span.ok{background:#b7e4c7;color:#1b4332}.slots span.no{background:#ffccd5;color:#9d0208}
@@ -65,7 +66,7 @@ input.winput{font:inherit;font-size:28px;font-weight:800;padding:.4em .6em;borde
 .key.wide{flex:1}.key.del{background:#e76f51;color:#fff}.key.ret{background:#2a9d8f;color:#fff}
 .party{font-size:clamp(80px,22vmin,200px);animation:pulse 1s infinite}
 </style></head><body><div id="app"><main id="v"></main>
-<footer>Copyright by Patrick Uhle<br>Version 0.2611</footer></div>
+<footer>Copyright by Patrick Uhle<br>Version 0.2611.1</footer></div>
 <script>
 const $=document.getElementById('v');
 const COL=['#e63946','#fb8500','#2a9d8f','#219ebc','#8e5bd1','#d6336c','#4c9f38','#e07a00','#3a86ff','#c9184a'];
@@ -76,6 +77,7 @@ function pickVoice(){voice=pick('de','voice',/anna|petra|marlene|female/i);voice
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function say(t,lang){if(!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const en=lang==='en';u.lang=en?'en-US':'de-DE';const v=en?voiceEn:voice;if(v)u.voice=v;u.rate=en?.8:.85;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const PRAISE=['Super!','Prima!','Toll gemacht!','Genau richtig!','Sehr gut!','Klasse!'];
 
 function start(){
@@ -87,9 +89,9 @@ function start(){
     if(n>=5){n=0;settings()}});
 }
 const KB=[['Q','W','E','R','T','Z','U','I','O','P','Ü'],['A','S','D','F','G','H','J','K','L','Ö','Ä'],['Y','X','C','V','B','N','M','ß']];
-function getWord(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return w||'MAMA'}
-function cleanWord(v){return [...v].map(c=>c==='ß'?c:c.toUpperCase()).filter(c=>/[A-ZÄÖÜß]/.test(c)).join('').slice(0,12)}
-function wordHtml(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return `<div class="sh">Wort eingeben</div><input id="wi" class="winput" type="text" maxlength="12" value="${w||''}" placeholder="MAMA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="wok" id="wok">Wort für „Name schreiben“: ${w||'MAMA'}</div>`}
+function getWord(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return (w||'').trim()||'MAMA'}
+function cleanWord(v){return [...v].map(c=>c==='ß'?c:c.toUpperCase()).filter(c=>/[A-ZÄÖÜß ]/.test(c)).join('').replace(/ +/g,' ').replace(/^ /,'').slice(0,24)}
+function wordHtml(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return `<div class="sh">Wort eingeben</div><input id="wi" class="winput" type="text" maxlength="24" value="${w||''}" placeholder="MAMA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="wok" id="wok">Wort für „Name schreiben“: ${w||'MAMA'}<br>Mehrere Wörter mit Leerzeichen trennen.</div>`}
 function settings(){
   const ok='speechSynthesis' in window;
   const lists=[['de','voice','Stimme Deutsch','Hallo! So klingt meine Stimme. Zeige mir die 5.',voice],['en','voiceEn','Stimme Englisch','Hello! This is my voice. Dog, cat, ball.',voiceEn]];
@@ -98,7 +100,7 @@ function settings(){
    lists.map((x,k)=>`<div class="sh">${x[2]}</div>`+(L[k].length?L[k].map(v=>`<button class="vbtn${x[4]&&v.voiceURI===x[4].voiceURI?' sel':''}" data-k="${k}" data-u="${v.voiceURI}">${v.name} <small>(${v.lang})</small></button>`).join(''):'<p>Keine Stimme gefunden. Lade sie unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen.</p>')).join('')+wordHtml()+'</div>';
   document.getElementById('bk').onclick=()=>{say('');start()};
   const wi=document.getElementById('wi'),wk=document.getElementById('wok');
-  wi.oninput=()=>{const c=cleanWord(wi.value);try{localStorage.setItem('word',c)}catch(e){}wk.textContent='Gespeichert: '+(c||'(leer – es wird MAMA verwendet)')};
+  wi.oninput=()=>{const c=cleanWord(wi.value);const t=c.trim();try{localStorage.setItem('word',t)}catch(e){}wk.textContent='Gespeichert: '+(t||'(leer – es wird MAMA verwendet)')};
   $.querySelectorAll('.vbtn').forEach(b=>b.onclick=()=>{
     const k=+b.dataset.k,x=lists[k],v=L[k].find(v=>v.voiceURI===b.dataset.u);
     if(k===0)voice=v;else voiceEn=v;
@@ -112,12 +114,12 @@ function numberGame({rounds,gate}){
   function round(){
     do{target=1+rnd(10)}while(target===last);last=target;
     $.innerHTML=`<div class="top">${gate?'<span></span>':'<button class="back" id="bk">⬅ Zurück</button>'}<div class="stars">${'⭐'.repeat(done)}${'▫️'.repeat(rounds-done)}</div></div>
-    <div class="grid">${[...Array(10)].map((_,i)=>`<button class="num" data-n="${i+1}" style="background:${COL[i]}">${i+1}</button>`).join('')}</div>`;
+    <div class="grid">${shuffle([1,2,3,4,5,6,7,8,9,10]).map(n=>`<button class="num" data-n="${n}" style="background:${COL[n-1]}">${n}</button>`).join('')}</div>`;
     const bk=document.getElementById('bk');if(bk)bk.onclick=()=>{say('');home()};
     $.querySelectorAll('.num').forEach(b=>b.onclick=()=>{
       if(+b.dataset.n===target){done++;
         if(done>=rounds){finish()}else{say(PRAISE[rnd(PRAISE.length)]);setTimeout(()=>{round();ask()},1100);$.querySelectorAll('.num').forEach(x=>x.disabled=true)}
-      }else{b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);say('Versuch es nochmal. Zeige mir die '+target)}
+      }else{b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);say(String(b.dataset.n))}
     });
   }
   const ask=()=>say('Zeige mir die '+target);
@@ -150,12 +152,13 @@ function signs(){
   });
 }
 function nameGame(){
-  const word=getWord(),L=[...word],nice=word.charAt(0)+word.slice(1).toLowerCase();let typed=[],stars=0,lock=false;
+  const word=getWord(),parts=word.split(' ').filter(Boolean),L=[...parts.join('')],cap=p=>p.charAt(0)+p.slice(1).toLowerCase(),nice=parts.map(cap).join(' '),n=L.length+.6*(parts.length-1);
+  let typed=[],stars=0,lock=false;
   $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button><div class="stars" id="st"></div></div>
-  <div class="stage"><div class="target" style="--n:${L.length}">${L.map(c=>`<span>${c}</span>`).join('')}</div>
-  <div class="slots" id="sl" style="--n:${L.length}">${L.map(()=>'<span></span>').join('')}</div></div>
+  <div class="stage"><div class="target" style="--n:${n}">${parts.map(p=>`<div class="wd">${[...p].map(c=>`<span>${c}</span>`).join('')}</div>`).join('')}</div>
+  <div class="slots" id="sl" style="--n:${n}">${parts.map(p=>`<div class="wd">${[...p].map(()=>'<span></span>').join('')}</div>`).join('')}</div></div>
   <div class="kb">${KB.map((r,i)=>`<div class="kr">${r.map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}${i===2?'<button class="key wide del" data-k="DEL">⌫</button><button class="key wide ret" data-k="RET">↵</button>':''}</div>`).join('')}</div>`;
-  const sl=document.getElementById('sl'),sp=[...sl.children];
+  const sl=document.getElementById('sl'),sp=[...sl.querySelectorAll('span')];
   document.getElementById('bk').onclick=()=>{say('');home()};
   const draw=()=>sp.forEach((e,i)=>{const c=typed[i];e.textContent=c||'';e.className=c?(c===L[i]?'ok':'no'):''});
   const shake=()=>{sl.classList.add('shake');setTimeout(()=>sl.classList.remove('shake'),400)};
@@ -163,7 +166,7 @@ function nameGame(){
     if(lock)return;const k=b.dataset.k;
     if(k==='DEL'){typed.pop();draw();return}
     if(k==='RET'){
-      if(typed.join('')===word){lock=true;stars++;document.getElementById('st').textContent='⭐'.repeat(Math.min(stars,10));sl.classList.add('win');say('Super! Du hast '+nice+' geschrieben!');setTimeout(()=>{sl.classList.remove('win');typed=[];draw();lock=false},2800)}
+      if(typed.join('')===L.join('')){lock=true;stars++;document.getElementById('st').textContent='⭐'.repeat(Math.min(stars,10));sl.classList.add('win');say('Super! Du hast '+nice+' geschrieben!');setTimeout(()=>{sl.classList.remove('win');typed=[];draw();lock=false},2800)}
       else{shake();say(typed.length<L.length?'Da fehlt noch etwas.':'Versuch es nochmal.')}
       return}
     if(typed.length<L.length){typed.push(k);draw();say(k)}else shake();
