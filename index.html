@@ -43,7 +43,8 @@ h1{font-size:clamp(26px,6vmin,64px);margin:0;text-align:center}
 .cell span{font-size:clamp(12px,2.2vmin,22px);font-weight:700;line-height:1.1;text-align:center}
 .cell.on{background:#ffe08a;transform:scale(1.04)}
 #sec{position:fixed;right:0;bottom:env(safe-area-inset-bottom);width:72px;height:72px;border-radius:50%;background:#000;opacity:.05;z-index:50;padding:0}
-#sec.f{opacity:.3}
+#sec.f,#sec2.f{opacity:.3}
+#sec2{position:fixed;right:0;top:env(safe-area-inset-top);width:64px;height:64px;border-radius:50%;background:#000;opacity:.05;z-index:50;padding:0}
 .sh{width:100%;max-width:700px;font-size:clamp(20px,3.5vmin,30px);font-weight:800;margin:6px 0 0}
 .vlist{width:100%;max-width:700px;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
 .vbtn{background:#fff;color:#3a2a00;font-size:22px;font-weight:700;padding:.7em 1em;border-radius:16px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.15)}
@@ -91,7 +92,22 @@ function start(){
 const KB=[['Q','W','E','R','T','Z','U','I','O','P','Ü'],['A','S','D','F','G','H','J','K','L','Ö','Ä'],['Y','X','C','V','B','N','M','ß']];
 function getWord(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return (w||'').trim()||'MAMA'}
 function cleanWord(v){return [...v].map(c=>c==='ß'?c:c.toUpperCase()).filter(c=>/[A-ZÄÖÜß ]/.test(c)).join('').replace(/ +/g,' ').replace(/^ /,'').slice(0,24)}
-function wordHtml(){let w=null;try{w=localStorage.getItem('word')}catch(e){}return `<div class="sh">Wort eingeben</div><input id="wi" class="winput" type="text" maxlength="24" value="${w||''}" placeholder="MAMA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="wok" id="wok">Wort für „Name schreiben“: ${w||'MAMA'}<br>Mehrere Wörter mit Leerzeichen trennen.</div>`}
+function wordHtml(noHead){let w=null;try{w=localStorage.getItem('word')}catch(e){}return `${noHead?'':'<div class="sh">Wort eingeben</div>'}<input id="wi" class="winput" type="text" maxlength="24" value="${w||''}" placeholder="MAMA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="wok" id="wok">Wort für „Name schreiben“: ${w||'MAMA'}<br>Mehrere Wörter mit Leerzeichen trennen.</div>`}
+function bindWord(){
+  const wi=document.getElementById('wi'),wk=document.getElementById('wok');
+  wi.oninput=()=>{const c=cleanWord(wi.value),t=c.trim();try{localStorage.setItem('word',t)}catch(e){}wk.textContent='Gespeichert: '+(t||'(leer – es wird MAMA verwendet)')};
+}
+function wordSettings(){
+  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button></div><h1>Wort eingeben</h1><div class="vlist">${wordHtml(true)}</div>`;
+  document.getElementById('bk').onclick=()=>{say('');nameGame()};
+  bindWord();
+}
+function secretTaps(el,cb){
+  let n=0,t=null;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();n++;clearTimeout(t);t=setTimeout(()=>n=0,4000);
+    el.classList.add('f');setTimeout(()=>el.classList.remove('f'),120);
+    if(n>=5){n=0;cb()}});
+}
 function settings(){
   const ok='speechSynthesis' in window;
   const lists=[['de','voice','Stimme Deutsch','Hallo! So klingt meine Stimme. Zeige mir die 5.',voice],['en','voiceEn','Stimme Englisch','Hello! This is my voice. Dog, cat, ball.',voiceEn]];
@@ -99,8 +115,7 @@ function settings(){
   $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button></div><h1>Einstellungen</h1><div class="vlist">`+
    lists.map((x,k)=>`<div class="sh">${x[2]}</div>`+(L[k].length?L[k].map(v=>`<button class="vbtn${x[4]&&v.voiceURI===x[4].voiceURI?' sel':''}" data-k="${k}" data-u="${v.voiceURI}">${v.name} <small>(${v.lang})</small></button>`).join(''):'<p>Keine Stimme gefunden. Lade sie unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen.</p>')).join('')+wordHtml()+'</div>';
   document.getElementById('bk').onclick=()=>{say('');start()};
-  const wi=document.getElementById('wi'),wk=document.getElementById('wok');
-  wi.oninput=()=>{const c=cleanWord(wi.value);const t=c.trim();try{localStorage.setItem('word',t)}catch(e){}wk.textContent='Gespeichert: '+(t||'(leer – es wird MAMA verwendet)')};
+  bindWord();
   $.querySelectorAll('.vbtn').forEach(b=>b.onclick=()=>{
     const k=+b.dataset.k,x=lists[k],v=L[k].find(v=>v.voiceURI===b.dataset.u);
     if(k===0)voice=v;else voiceEn=v;
@@ -154,10 +169,11 @@ function signs(){
 function nameGame(){
   const word=getWord(),parts=word.split(' ').filter(Boolean),L=[...parts.join('')],cap=p=>p.charAt(0)+p.slice(1).toLowerCase(),nice=parts.map(cap).join(' '),n=L.length+.6*(parts.length-1);
   let typed=[],stars=0,lock=false;
-  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button><div class="stars" id="st"></div></div>
+  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button><div class="stars" id="st"></div></div><button id="sec2" aria-hidden="true" tabindex="-1"></button>
   <div class="stage"><div class="target" style="--n:${n}">${parts.map(p=>`<div class="wd">${[...p].map(c=>`<span>${c}</span>`).join('')}</div>`).join('')}</div>
   <div class="slots" id="sl" style="--n:${n}">${parts.map(p=>`<div class="wd">${[...p].map(()=>'<span></span>').join('')}</div>`).join('')}</div></div>
   <div class="kb">${KB.map((r,i)=>`<div class="kr">${r.map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')}${i===2?'<button class="key wide del" data-k="DEL">⌫</button><button class="key wide ret" data-k="RET">↵</button>':''}</div>`).join('')}</div>`;
+  secretTaps(document.getElementById('sec2'),wordSettings);
   const sl=document.getElementById('sl'),sp=[...sl.querySelectorAll('span')];
   document.getElementById('bk').onclick=()=>{say('');home()};
   const draw=()=>sp.forEach((e,i)=>{const c=typed[i];e.textContent=c||'';e.className=c?(c===L[i]?'ok':'no'):''});
@@ -169,7 +185,7 @@ function nameGame(){
       if(typed.join('')===L.join('')){lock=true;stars++;document.getElementById('st').textContent='⭐'.repeat(Math.min(stars,10));sl.classList.add('win');say('Super! Du hast '+nice+' geschrieben!');setTimeout(()=>{sl.classList.remove('win');typed=[];draw();lock=false},2800)}
       else{shake();say(typed.length<L.length?'Da fehlt noch etwas.':'Versuch es nochmal.')}
       return}
-    if(typed.length<L.length){typed.push(k);draw();say(k)}else shake();
+    if(typed.length<L.length){typed.push(k);draw();say(k.toLowerCase())}else shake();
   });
 }
 const E=c=>`<svg viewBox="0 0 100 100"><text x="50" y="54" font-size="78" text-anchor="middle" dominant-baseline="central">${c}</text></svg>`;
