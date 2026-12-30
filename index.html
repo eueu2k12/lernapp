@@ -76,8 +76,15 @@ input.winput{font:inherit;font-size:28px;font-weight:800;padding:.4em .6em;borde
 .cnt{flex:none;width:100%;max-width:700px;display:flex;flex-wrap:wrap;gap:10px}
 .cnt .vbtn{flex:1 0 60px;text-align:center}
 @media (prefers-reduced-motion:reduce){.mc i{transition:none}}
+.pl{display:flex;gap:12px}
+.pl div{font-size:clamp(28px,5vmin,48px);padding:4px 18px;border-radius:20px;background:#fff;color:#3a2a00;border:6px solid transparent;opacity:.45;transition:.2s}
+.pl div.on{opacity:1;border-color:#ff9f1c;background:#fff3bf;transform:scale(1.08)}
+.win{font-size:min(45vmin,360px);line-height:1.1}
+.who{flex:1;min-height:0;width:100%;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center}
+.who button{width:min(42vw,440px);height:min(55vh,440px);border-radius:40px;border:8px solid #fff;background:#fff3bf;color:#3a2a00;font-size:min(10vw,13vh);line-height:1.3;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.who b{display:block;font-size:1.6em}
 </style></head><body><div id="app"><main id="v"></main>
-<footer>Copyright by Patrick Uhle<br>Version 0.2612.2</footer></div>
+<footer>Copyright by Patrick Uhle<br>Version 0.2612.4</footer></div>
 <script>
 const $=document.getElementById('v');
 const COL=['#e63946','#fb8500','#2a9d8f','#219ebc','#8e5bd1','#d6336c','#4c9f38','#e07a00','#3a86ff','#c9184a'];
@@ -170,7 +177,7 @@ function home(){
   document.getElementById('t2').onclick=()=>signs();
   document.getElementById('t3').onclick=()=>words();
   document.getElementById('t4').onclick=()=>nameGame();
-  document.getElementById('t5').onclick=()=>memory();
+  document.getElementById('t5').onclick=()=>memoryStart();
 }
 const SIGNS=[{f:'fussgaenger',s:'Zebrastreifen! Hier dürfen Kinder die Straße überqueren. Erst links schauen, dann rechts schauen.'},{f:'fahrrad',s:'Fahrräder verboten! Hier dürfen keine Fahrräder fahren.'},{f:'bus',s:'Bus-Schild! Hier ist der Weg für Busse.'},{f:'sackgasse',s:'Sackgasse! Hier geht die Straße nicht weiter.'},{f:'halteverbot',s:'Haltverbot! Hier darf kein Auto anhalten.'},{f:'fussweg',s:'Fußweg! Hier gehen Menschen zu Fuß, zum Beispiel Mama mit Kind.'},{f:'ampel',s:'Ampel! Bei Rot bleiben wir stehen. Bei Grün dürfen wir gehen.'},{f:'autobahn',s:'Autobahn! Hier fahren Autos ganz schnell.'},{f:'vorfahrtgew',s:'Vorfahrt gewähren! Hier müssen die Autos warten und andere vorbeilassen.'},{f:'einfahrt',s:'Einfahrt verboten! Hier dürfen keine Autos hinein fahren.'},{f:'wild',s:'Achtung Wildtiere! Hier können Rehe über die Straße springen.'},{f:'schleuder',s:'Achtung rutschig! Die Straße kann glatt sein.'},{f:'gegenverkehr',s:'Gegenverkehr! Hier kommen uns Autos entgegen. Wir müssen aufpassen.'},{f:'baustelle',s:'Baustelle! Hier wird gearbeitet. Wir müssen vorsichtig sein.'},{f:'ueberholen',s:'Überholverbot! Hier darf kein Auto ein anderes überholen.'},{f:'kreuzung',s:'Achtung Kreuzung! Hier kommen Autos von der Seite. Gut aufpassen.'},{f:'parken',s:'Parkplatz! Hier dürfen Autos parken.'},{f:'tempo60',s:'Tempo sechzig! Hier darf man nicht schneller als sechzig fahren.'},{f:'stop',s:'Stopp! Hier müssen alle Autos anhalten.'},{f:'vorfahrtstr',s:'Vorfahrtstraße! Auf dieser Straße darf man zuerst fahren.'}];
 function signs(){
@@ -236,11 +243,18 @@ const MCOUNTS=[4,6,8,10,12,14,16,18,20,24,30];
 let mMem=12;
 function getCards(){let n=mMem;try{n=+localStorage.getItem('memoryN')||mMem}catch(e){}return MCOUNTS.includes(n)?n:12}
 function setCards(n){mMem=n;try{localStorage.setItem('memoryN',n)}catch(e){}}
-function memory(){
+function memoryStart(){
+  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button></div>
+  <div class="who"><button id="p1" aria-label="Ein Spieler">🦊<b>1</b></button><button id="p2" aria-label="Zwei Spieler">🦊🐼<b>2</b></button></div>`;
+  document.getElementById('bk').onclick=()=>home();
+  document.getElementById('p1').onclick=()=>memory(1);
+  document.getElementById('p2').onclick=()=>memory(2);
+}
+function memory(players){
   const n=getCards(),groups=shuffle(MEMO.map(shuffle)),motifs=[];
   for(let i=0;motifs.length<n/2;i++)motifs.push(groups[i%4][Math.floor(i/4)]);
   const cards=shuffle([...motifs,...motifs]);
-  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button><div class="stars" id="st"></div></div>
+  $.innerHTML=`<div class="top"><button class="back" id="bk">⬅ Zurück</button><div class="pl" id="st"></div></div>
   <div class="mboard" id="mb">${cards.map((c,i)=>`<button class="mc" data-i="${i}" aria-label="Karte ${i+1}"><i class="bk">★</i><i class="fr">${c[0]}</i></button>`).join('')}</div>`;
   const mb=document.getElementById('mb'),st=document.getElementById('st'),els=[...mb.children];
   // Spaltenzahl wählen, bei der die Karten am größten sind
@@ -252,7 +266,10 @@ function memory(){
     mb.style.gridTemplateColumns=`repeat(${cols},${s}px)`;mb.style.gridAutoRows=s+'px';mb.style.fontSize=s*.6+'px';
   }
   addEventListener('resize',fit);fit();
-  let open=[],found=0,lock=false;
+  let open=[],found=0,lock=false,turn=0;
+  const P=['🦊','🐼'].slice(0,players),pts=[0,0];
+  const show=()=>st.innerHTML=P.map((t,i)=>`<div class="${i===turn?'on':''}">${t} ${pts[i]}</div>`).join('');
+  show();
   const later=(fn,ms)=>setTimeout(()=>{if(mb.isConnected)fn()},ms);
   document.getElementById('bk').onclick=()=>{say('');removeEventListener('resize',fit);home()};
   els.forEach(el=>el.onclick=()=>{
@@ -262,18 +279,19 @@ function memory(){
     if(open.length<2)return;
     const [a,b]=open;
     if(cards[+a.dataset.i][1]===name){
-      open=[];a.classList.add('done');b.classList.add('done');found++;st.textContent=found+' ⭐';
+      open=[];a.classList.add('done');b.classList.add('done');found++;pts[turn]++;show();
       if(found<n/2)return;
       lock=true;
       later(()=>{
         removeEventListener('resize',fit);
-        $.innerHTML='<div class="party">🎉</div><h1>Alle Paare gefunden!</h1><div class="nav"><button id="mh">⬅ Zurück</button><button id="mr">Nochmal</button></div>';
+        const tie=players>1&&pts[0]===pts[1],w=players<2||pts[0]>pts[1]?0:1;
+        $.innerHTML=`<div class="win">${tie?P.join(''):P[w]}</div><h1>${tie?'Unentschieden!':'Gewonnen! 🏆'}</h1><h1>${players>1?`${P[0]} ${pts[0]} : ${pts[1]} ${P[1]}`:`${P[0]} ${pts[0]} ⭐`}</h1>`+'<div class="nav"><button id="mh">⬅ Zurück</button><button id="mr">Nochmal</button></div>';
         document.getElementById('mh').onclick=()=>{say('');home()};
-        document.getElementById('mr').onclick=()=>memory();
+        document.getElementById('mr').onclick=()=>memory(players);
       },2600);
     }else{
       lock=true;
-      later(()=>{open.forEach(x=>{x.classList.remove('up');x.setAttribute('aria-label','Karte '+(+x.dataset.i+1))});open=[];lock=false},1500);
+      later(()=>{open.forEach(x=>{x.classList.remove('up');x.setAttribute('aria-label','Karte '+(+x.dataset.i+1))});open=[];lock=false;turn=(turn+1)%players;show()},1500);
     }
   });
 }
